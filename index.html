@@ -40,6 +40,7 @@
         <span class="category" id="category"></span>
         <h2 id="model-title"></h2>
         <p id="description"></p>
+        <button id="save-view" type="button" hidden disabled>保存当前视角</button>
         <div class="detail-bottom"><span id="origin"></span><a id="download" download>下载 GLB <span aria-hidden="true">↓</span></a></div>
       </div>
     </section>
@@ -53,18 +54,20 @@
   <dialog id="upload-dialog" aria-labelledby="upload-title">
     <form id="upload-form">
       <h2 id="upload-title">上传 GLB</h2>
-      <label>模型文件 <input id="upload-file" type="file" accept=".glb" required></label>
-      <button id="upload-preview-toggle" type="button" disabled>预览并调整初始视角</button>
-      <div id="upload-preview" hidden></div>
-      <label>藏品名称 <input id="upload-name" maxlength="100" required></label>
-      <label>分类 <input id="upload-category" maxlength="40" placeholder="例如 猫咪"></label>
-      <label>描述 <textarea id="upload-description" maxlength="1000" rows="2"></textarea></label>
+      <fieldset id="upload-model-fields">
+        <label>模型文件 <input id="upload-file" type="file" accept=".glb" required></label>
+        <button id="upload-preview-toggle" type="button" disabled>预览并调整初始视角</button>
+        <div id="upload-preview" hidden></div>
+        <label>藏品名称 <input id="upload-name" maxlength="100" required></label>
+        <label>分类 <input id="upload-category" maxlength="40" placeholder="例如 猫咪"></label>
+        <label>描述 <textarea id="upload-description" maxlength="1000" rows="2"></textarea></label>
+      </fieldset>
       <div class="upload-repo">
         <label>GitHub 仓库 <input id="upload-repo" placeholder="用户名/glb-gallery" required></label>
         <label>发布分支 <input id="upload-branch" value="main" required></label>
       </div>
       <label>GitHub Token <input id="upload-token" type="password" autocomplete="off" required></label>
-      <p class="upload-help">模型将公开展示。Token 只在本次上传时发送给 GitHub。</p>
+      <p class="upload-help">Token 只在本次提交时发送给 GitHub。</p>
       <p id="upload-status" role="status"></p>
       <div class="upload-actions">
         <button id="upload-close" type="button">取消</button>

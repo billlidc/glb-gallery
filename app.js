@@ -1,11 +1,12 @@
 import { collection } from './collection.js';
-import { manifestPath, publishModel } from './github.js';
+import { manifestPath, publishModel, saveModelCamera } from './github.js';
 
 const byId = id => document.getElementById(id);
 const viewer = byId('viewer');
 const viewerStatus = byId('viewer-status');
 const rotate = byId('rotate');
 const reset = byId('reset');
+const saveView = byId('save-view');
 const cards = byId('cards');
 const filters = byId('filters');
 const dialog = byId('upload-dialog');
@@ -31,6 +32,8 @@ let modelElement;
 let filter = '';
 let viewerReady = false;
 let scriptUnavailable = false;
+let autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let viewEdit;
 
 function button(label) {
   const element = document.createElement('button');
@@ -125,6 +128,7 @@ function showViewer() {
   modelElement = undefined;
   rotate.disabled = true;
   reset.disabled = true;
+  saveView.disabled = true;
   setRotation(false);
   if (!current) {
     viewerStatus.textContent = '上传 GLB，开始添加藏品。';
@@ -156,8 +160,11 @@ function showViewer() {
     if (element !== modelElement) return;
     viewer.querySelector('.poster')?.remove();
     viewerStatus.textContent = '';
+    element.resetTurntableRotation(model.turntableRotation ?? 0);
     rotate.disabled = false;
     reset.disabled = false;
+    saveView.disabled = false;
+    setRotation(autoRotate);
   });
   element.addEventListener('error', () => {
     if (element !== modelElement) return;
@@ -165,6 +172,7 @@ function showViewer() {
     modelElement = undefined;
     rotate.disabled = true;
     reset.disabled = true;
+    saveView.disabled = true;
     setRotation(false);
     showPosterIfMissing(model);
     viewerStatus.textContent = '无法显示模型。请确认 GLB 文件可用，并检查浏览器是否启用了 WebGL。';
@@ -180,6 +188,7 @@ function showPosterIfMissing(model) {
 function selectModel(model) {
   if (current === model) return;
   current = model;
+  saveView.hidden = !publishedModels.includes(model) && !pendingModels.includes(model);
   byId('exhibit').hidden = false;
   byId('category').textContent = model.category;
   byId('model-title').textContent = model.title;
@@ -210,9 +219,27 @@ if (pagesHost) {
   byId('upload-repo').value = `${pagesHost[1]}/${repoName}`;
 }
 
-byId('import').addEventListener('click', () => {
+function openPublishDialog(edit) {
+  viewEdit = edit;
+  const fields = byId('upload-model-fields');
+  fields.hidden = Boolean(edit);
+  fields.disabled = Boolean(edit);
+  byId('upload-title').textContent = edit ? '保存初始视角' : '上传 GLB';
+  uploadSubmit.textContent = edit ? '保存并发布' : '上传并发布';
   uploadStatus.textContent = '';
   dialog.showModal();
+}
+
+byId('import').addEventListener('click', () => openPublishDialog());
+saveView.addEventListener('click', () => {
+  if (!modelElement || saveView.disabled) return;
+  autoRotate = false;
+  setRotation(false);
+  openPublishDialog({
+    model: current,
+    path: current.publishedPath || current.model,
+    camera: readCamera(modelElement),
+  });
 });
 function clearUploadPreview() {
   uploadPreview.replaceChildren();
@@ -261,14 +288,14 @@ previewToggle.addEventListener('click', async () => {
   uploadPreview.append(element);
 });
 
-function uploadCamera() {
-  if (!previewLoaded) return {};
-  const { theta, phi, radius } = previewElement.getCameraOrbit();
-  const { x, y, z } = previewElement.getCameraTarget();
+function readCamera(element) {
+  const { theta, phi, radius } = element.getCameraOrbit();
+  const { x, y, z } = element.getCameraTarget();
   return {
     orbit: `${theta}rad ${phi}rad ${radius}m`,
     target: `${x}m ${y}m ${z}m`,
-    fieldOfView: `${previewElement.getFieldOfView()}deg`,
+    fieldOfView: `${element.getFieldOfView()}deg`,
+    turntableRotation: element.turntableRotation,
   };
 }
 
@@ -289,23 +316,33 @@ uploadForm.addEventListener('submit', async event => {
   const branch = byId('upload-branch').value.trim();
   const file = uploadFile.files[0];
   const title = uploadName.value.trim();
-  if (!/^[a-z0-9-]+\/[a-z0-9_.-]+$/i.test(repo) || !branch || !title) {
-    uploadStatus.textContent = '请填写藏品名称、用户名/仓库名和发布分支。';
+  const edit = viewEdit;
+  if (!/^[a-z0-9-]+\/[a-z0-9_.-]+$/i.test(repo) || !branch || (!edit && !title)) {
+    uploadStatus.textContent = '请填写必填项，并使用用户名/仓库名格式。';
     return;
   }
 
-  const camera = uploadCamera();
+  const camera = previewLoaded ? readCamera(previewElement) : {};
   uploadSubmit.disabled = true;
   uploadClose.disabled = true;
-  uploadStatus.textContent = '正在上传到 GitHub…';
+  uploadStatus.textContent = edit ? '正在保存到 GitHub…' : '正在上传到 GitHub…';
 
   try {
+    const token = uploadToken.value.trim();
+    uploadToken.value = '';
+    if (edit) {
+      await saveModelCamera({ repo, branch, token, modelPath: edit.path, camera: edit.camera });
+      Object.assign(edit.model, edit.camera);
+      notice.textContent = '已保存初始视角。GitHub Pages 部署完成后，访客会看到这个视角。';
+      notice.hidden = false;
+      dialog.close();
+      return;
+    }
+
     if (!await isGlb(file)) throw new Error('请选择有效的 GLB 2.0 文件。');
     // GitHub repositories reject ordinary Git files over 100 MiB.
     if (file.size > 100 * 1024 * 1024) throw new Error('GLB 文件不能超过 100 MiB。');
 
-    const token = uploadToken.value.trim();
-    uploadToken.value = '';
     const entry = await publishModel({
       repo, branch, token, file,
       model: {
@@ -316,7 +353,7 @@ uploadForm.addEventListener('submit', async event => {
         filename: file.name,
       },
     });
-    pendingModels.unshift({ ...entry, model: URL.createObjectURL(file), origin: '已提交到 GitHub' });
+    pendingModels.unshift({ ...entry, publishedPath: entry.model, model: URL.createObjectURL(file), origin: '已提交到 GitHub' });
     filter = '';
     selectModel(pendingModels[0]);
     showCollection();
@@ -338,7 +375,7 @@ uploadForm.addEventListener('submit', async event => {
     const tooLarge = error.status === 413 || /input was too large|payload too large/i.test(error.message);
     uploadStatus.textContent = tooLarge
       ? '这个模型超出网页上传接口的请求大小。请按照项目 README 中的说明用本地 Git 发布。'
-      : hint || `上传失败。 ${error.message}`;
+      : hint || `${edit ? '保存' : '上传'}失败。 ${error.message}`;
   } finally {
     uploadToken.value = '';
     uploadSubmit.disabled = false;
@@ -361,10 +398,15 @@ async function loadPublishedModels() {
   }
 }
 
-rotate.addEventListener('click', () => setRotation(rotate.getAttribute('aria-pressed') !== 'true'));
+rotate.addEventListener('click', () => {
+  autoRotate = !autoRotate;
+  setRotation(autoRotate);
+});
 reset.addEventListener('click', () => {
   if (!modelElement) return;
+  autoRotate = false;
   setRotation(false);
+  modelElement.resetTurntableRotation(current.turntableRotation ?? 0);
   modelElement.cameraTarget = current.target || 'auto auto auto';
   modelElement.cameraOrbit = current.orbit || defaultOrbit;
   modelElement.fieldOfView = current.fieldOfView || 'auto';
