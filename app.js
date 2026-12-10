@@ -257,6 +257,41 @@ function selectModel(model) {
   });
 }
 
+byId('download').addEventListener('click', async event => {
+  const model = current;
+  if (!model?.glbHeader) return;
+  event.preventDefault();
+  const download = event.currentTarget;
+  if (download.dataset.busy) return;
+  download.dataset.busy = 'true';
+
+  try {
+    notice.textContent = '正在准备 GLB 下载…';
+    notice.hidden = false;
+    const modelUrl = new URL(model.model, document.baseURI);
+    const response = await fetch(modelUrl);
+    if (!response.ok) throw new Error();
+    const { buffers } = await response.json();
+    const parts = await Promise.all(buffers.map(async buffer => {
+      const result = await fetch(new URL(buffer.uri, modelUrl));
+      if (!result.ok) throw new Error();
+      return result.blob();
+    }));
+    const header = Uint8Array.from(atob(model.glbHeader), char => char.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([header, ...parts], { type: 'model/gltf-binary' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = model.filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    notice.hidden = true;
+  } catch {
+    notice.textContent = '无法下载 GLB，请检查网络连接后重试。';
+  } finally {
+    delete download.dataset.busy;
+  }
+});
+
 async function isGlb(file) {
   if (!file || !/\.glb$/i.test(file.name) || file.size < 20) return false;
   const header = new DataView(await file.slice(0, 20).arrayBuffer());

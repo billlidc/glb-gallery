@@ -1,0 +1,242 @@
+{
+  "accessors": [
+    {
+      "bufferView": 1,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "normalized": false,
+      "count": 2848877,
+      "type": "VEC3",
+      "max": [
+        0.639352023601532,
+        0.5722299814224243,
+        0.8918110132217407
+      ],
+      "min": [
+        -0.635574996471405,
+        -0.5691630244255066,
+        -0.8932819962501526
+      ]
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "normalized": false,
+      "count": 2848877,
+      "type": "VEC2",
+      "max": [
+        0.998291015625,
+        0.9997559785842896
+      ],
+      "min": [
+        0.00024399999529123306,
+        0.00024402141571044922
+      ]
+    },
+    {
+      "bufferView": 3,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "normalized": false,
+      "count": 2848877,
+      "type": "VEC3",
+      "max": [
+        0.9999992251396179,
+        0.9999997615814209,
+        1.0
+      ],
+      "min": [
+        -0.9999995231628418,
+        -1.0,
+        -0.9999996423721313
+      ]
+    },
+    {
+      "bufferView": 0,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "normalized": false,
+      "count": 14485410,
+      "type": "SCALAR"
+    }
+  ],
+  "asset": {
+    "generator": "pygltflib@v1.16.5",
+    "version": "2.0"
+  },
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 57941640,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 57941640,
+      "byteLength": 34186524,
+      "target": 34962
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 0,
+      "byteLength": 22791016,
+      "target": 34962
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 22791016,
+      "byteLength": 34186524,
+      "target": 34962
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 56977540,
+      "byteLength": 18230703
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 75208256,
+      "byteLength": 1657929
+    },
+    {
+      "buffer": 1,
+      "byteOffset": 76866196,
+      "byteLength": 24845149
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "maxi-1.bin",
+      "byteLength": 92128164
+    },
+    {
+      "uri": "maxi-2.bin",
+      "byteLength": 101711356
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/jpeg",
+      "bufferView": 4
+    },
+    {
+      "mimeType": "image/png",
+      "bufferView": 5
+    },
+    {
+      "mimeType": "image/png",
+      "bufferView": 6
+    }
+  ],
+  "materials": [
+    {
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 1.0,
+        "roughnessFactor": 1.0,
+        "baseColorTexture": {
+          "index": 0,
+          "texCoord": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1,
+          "texCoord": 0
+        }
+      },
+      "normalTexture": {
+        "index": 2,
+        "texCoord": 0
+      },
+      "alphaMode": "OPAQUE",
+      "doubleSided": true
+    }
+  ],
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 2,
+            "TEXCOORD_0": 1
+          },
+          "indices": 3,
+          "mode": 4,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "mesh": 0,
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    },
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    },
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    },
+    {
+      "sampler": 1,
+      "source": 1
+    },
+    {
+      "sampler": 2,
+      "source": 2
+    }
+  ]
+}
