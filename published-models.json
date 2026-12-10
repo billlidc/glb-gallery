@@ -3,6 +3,10 @@
     "title": "Christmas Goose Plane",
     "category": "我的藏品",
     "model": "./models/uploads/bfd922851c7ec8c1477936449487f167af75cfd25cd526d94597034a31eeec91.glb",
-    "filename": "christmas-goose-plane.glb"
+    "filename": "christmas-goose-plane.glb",
+    "orbit": "-0.6698404079056022rad 1.0601732709757905rad 4.065573797349026m",
+    "target": "-0.0000864863395690918m -0.00330999493598938m 0.002974987030029297m",
+    "fieldOfView": "30.000000000000004deg",
+    "turntableRotation": 0
   }
 ]
