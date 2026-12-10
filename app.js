@@ -34,6 +34,8 @@ let viewerReady = false;
 let scriptUnavailable = false;
 let autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let viewEdit;
+const thumbnails = new WeakMap();
+const artworkByModel = new WeakMap();
 
 function button(label) {
   const element = document.createElement('button');
@@ -82,15 +84,8 @@ function showCollection() {
     const artwork = document.createElement('span');
     artwork.className = 'card-art';
     artwork.setAttribute('aria-hidden', 'true');
-    if (model.poster) {
-      const image = document.createElement('img');
-      image.src = model.poster;
-      image.alt = '';
-      image.loading = 'lazy';
-      artwork.append(image);
-    } else {
-      artwork.textContent = '◇';
-    }
+    artworkByModel.set(model, artwork);
+    showCardArt(model, artwork);
 
     const copy = document.createElement('span');
     copy.className = 'card-copy';
@@ -106,6 +101,58 @@ function showCollection() {
     });
     cards.append(card);
   }
+}
+
+function applyCamera(element, model) {
+  element.setAttribute('camera-orbit', model.orbit || defaultOrbit);
+  if (model.target) element.setAttribute('camera-target', model.target);
+  if (model.fieldOfView) element.setAttribute('field-of-view', model.fieldOfView);
+}
+
+function showCardArt(model, artwork) {
+  const source = thumbnails.get(model) || model.poster;
+  if (source) {
+    const image = document.createElement('img');
+    image.src = source;
+    image.alt = '';
+    image.loading = 'lazy';
+    artwork.replaceChildren(image);
+  } else {
+    artwork.textContent = '◇';
+  }
+  // The main viewer supplies the thumbnail for the selected model.
+  if (!viewerReady || thumbnails.has(model) || model === current) return;
+
+  const preview = document.createElement('model-viewer');
+  preview.className = 'card-preview';
+  preview.setAttribute('tabindex', '-1');
+  preview.setAttribute('interaction-prompt', 'none');
+  preview.setAttribute('loading', 'lazy');
+  applyCamera(preview, model);
+  preview.addEventListener('load', () => {
+    if (!preview.isConnected) return;
+    preview.resetTurntableRotation(model.turntableRotation ?? 0);
+    requestAnimationFrame(() => {
+      if (!preview.isConnected) return;
+      if (!captureThumbnail(model, preview)) preview.remove();
+    });
+  }, { once: true });
+  preview.addEventListener('error', () => preview.remove(), { once: true });
+  preview.src = model.model;
+  artwork.append(preview);
+}
+
+function captureThumbnail(model, element) {
+  try {
+    const image = element.toDataURL('image/webp', 0.78);
+    if (!image.startsWith('data:image/')) return false;
+    thumbnails.set(model, image);
+  } catch {
+    return false;
+  }
+  const artwork = artworkByModel.get(model);
+  if (artwork?.isConnected) showCardArt(model, artwork);
+  return true;
 }
 
 function showPoster(model) {
@@ -148,9 +195,7 @@ function showViewer() {
   element.setAttribute('camera-controls', '');
   element.setAttribute('touch-action', 'pan-y');
   element.setAttribute('interaction-prompt', 'none');
-  element.setAttribute('camera-orbit', model.orbit || defaultOrbit);
-  if (model.target) element.setAttribute('camera-target', model.target);
-  if (model.fieldOfView) element.setAttribute('field-of-view', model.fieldOfView);
+  applyCamera(element, model);
   element.setAttribute('shadow-intensity', '0.9');
   element.setAttribute('exposure', '1.1');
   element.setAttribute('loading', 'eager');
@@ -161,6 +206,9 @@ function showViewer() {
     viewer.querySelector('.poster')?.remove();
     viewerStatus.textContent = '';
     element.resetTurntableRotation(model.turntableRotation ?? 0);
+    requestAnimationFrame(() => {
+      if (element === modelElement) captureThumbnail(model, element);
+    });
     rotate.disabled = false;
     reset.disabled = false;
     saveView.disabled = false;
@@ -187,7 +235,10 @@ function showPosterIfMissing(model) {
 
 function selectModel(model) {
   if (current === model) return;
+  const previous = current;
   current = model;
+  const previousArt = previous && artworkByModel.get(previous);
+  if (previousArt?.isConnected && !thumbnails.has(previous)) showCardArt(previous, previousArt);
   saveView.hidden = !publishedModels.includes(model) && !pendingModels.includes(model);
   byId('exhibit').hidden = false;
   byId('category').textContent = model.category;
@@ -239,6 +290,7 @@ saveView.addEventListener('click', () => {
     model: current,
     path: current.publishedPath || current.model,
     camera: readCamera(modelElement),
+    viewer: modelElement,
   });
 });
 function clearUploadPreview() {
@@ -333,6 +385,7 @@ uploadForm.addEventListener('submit', async event => {
     if (edit) {
       await saveModelCamera({ repo, branch, token, modelPath: edit.path, camera: edit.camera });
       Object.assign(edit.model, edit.camera);
+      if (edit.viewer === modelElement) captureThumbnail(edit.model, edit.viewer);
       notice.textContent = '已保存初始视角。GitHub Pages 部署完成后，访客会看到这个视角。';
       notice.hidden = false;
       dialog.close();
@@ -432,4 +485,5 @@ try {
 } finally {
   clearTimeout(timeout);
   showViewer();
+  showCollection();
 }
