@@ -32,7 +32,7 @@ let modelElement;
 let filter = '';
 let viewerReady = false;
 let scriptUnavailable = false;
-let autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let autoRotate = true;
 let viewEdit;
 const thumbnails = new WeakMap();
 const artworkByModel = new WeakMap();
@@ -195,6 +195,7 @@ function showViewer() {
   element.setAttribute('camera-controls', '');
   element.setAttribute('touch-action', 'pan-y');
   element.setAttribute('interaction-prompt', 'none');
+  element.setAttribute('auto-rotate-delay', '0');
   applyCamera(element, model);
   element.setAttribute('shadow-intensity', '0.9');
   element.setAttribute('exposure', '1.1');
@@ -207,12 +208,13 @@ function showViewer() {
     viewerStatus.textContent = '';
     element.resetTurntableRotation(model.turntableRotation ?? 0);
     requestAnimationFrame(() => {
-      if (element === modelElement) captureThumbnail(model, element);
+      if (element !== modelElement) return;
+      captureThumbnail(model, element);
+      setRotation(autoRotate);
+      rotate.disabled = false;
     });
-    rotate.disabled = false;
     reset.disabled = false;
     saveView.disabled = false;
-    setRotation(autoRotate);
   });
   element.addEventListener('error', () => {
     if (element !== modelElement) return;
