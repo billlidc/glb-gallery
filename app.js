@@ -335,7 +335,10 @@ uploadForm.addEventListener('submit', async event => {
       404: '请确认仓库名、发布分支和 Token 权限，并先将此版本的展馆推送到仓库。',
       409: '分支可能刚刚更新，请检查仓库后重试。',
     }[error.status];
-    uploadStatus.textContent = hint || `上传失败。 ${error.message}`;
+    const tooLarge = error.status === 413 || /input was too large|payload too large/i.test(error.message);
+    uploadStatus.textContent = tooLarge
+      ? '这个模型超出网页上传接口的请求大小。请按照项目 README 中的说明用本地 Git 发布。'
+      : hint || `上传失败。 ${error.message}`;
   } finally {
     uploadToken.value = '';
     uploadSubmit.disabled = false;

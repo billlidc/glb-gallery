@@ -12,6 +12,20 @@
 
 选完文件后，可以先打开预览，旋转和缩放到想要的初始视角。上传时，页面会在同一个 GitHub 提交里写入模型和 `published-models.json`。部署完成后，访客能看到模型和保存的初始视角。
 
+## 用 Git 发布较大的模型
+
+如果网页上传提示请求过大，先同步仓库，再用本地脚本把模型和藏品记录加入项目。
+
+```bash
+git pull --ff-only
+python3 add-model.py "/路径/模型.glb" --title "藏品名称"
+git add published-models.json models/uploads/
+git commit -m "Add gallery model"
+git push
+```
+
+脚本需要 Python 3.11 或更新版本。可以用 `--category` 设置分类，用 `--orbit` 设置初始视角。GitHub 普通 Git 文件上限为 100 MiB。
+
 ## 手动添加和调整藏品
 
 1. 把 Meshy 导出的 `.glb` 放进 `models/`，有封面图的话也放进这里。
